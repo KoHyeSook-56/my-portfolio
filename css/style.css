@@ -297,6 +297,16 @@ h2 + p { margin-top: 12px; }
 .project-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 6px; color: var(--muted); }
 #project-message:not(:empty) { margin-top: 8px; }
 
+.project-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px; }
+#language-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+#language-filters .button { min-height: 44px; padding-inline: 12px; }
+#language-filters [aria-pressed="true"] {
+  border-color: var(--accent-bg);
+  background: var(--accent-bg);
+  color: var(--on-accent);
+}
+#project-count { color: var(--muted); font-size: .85rem; }
+
 .project-card {
   display: flex;
   flex-direction: column;

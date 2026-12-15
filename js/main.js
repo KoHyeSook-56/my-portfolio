@@ -5,7 +5,7 @@ const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
 const themeKey = 'my-portfolio-theme';
 const state = {
   theme: readTheme(),
-  projects: { status: 'loading', repos: [] },
+  projects: { status: 'loading', repos: [], language: null },
   formErrors: {},
 };
 
@@ -86,14 +86,15 @@ renderScrollControls();
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 if ('IntersectionObserver' in window && !reducedMotion.matches) {
+  const revealThreshold = 0.2;
   const revealObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach(({ isIntersecting, target }) => {
-      if (isIntersecting) {
+    entries.forEach(({ intersectionRatio, target }) => {
+      if (intersectionRatio >= revealThreshold) {
         target.classList.add('reveal-visible');
         observer.unobserve(target);
       }
     });
-  }, { threshold: 0.2 });
+  }, { threshold: revealThreshold });
 
   document.querySelectorAll('[data-reveal]').forEach((section) => {
     section.classList.add('reveal-pending');
@@ -106,6 +107,11 @@ const githubApi = `https://api.github.com/users/${githubUser}/repos?sort=updated
 const projectList = document.querySelector('#project-list');
 const projectMessage = document.querySelector('#project-message');
 const retryButton = document.querySelector('#retry-projects');
+const filterBar = document.querySelector('.project-filters');
+const languageFilters = document.querySelector('#language-filters');
+const allLanguages = languageFilters.querySelector('button');
+const projectCount = document.querySelector('#project-count');
+const unknownLanguage = '언어 미지정';
 
 const htmlEntities = {
   '&': '&amp;',
@@ -128,14 +134,33 @@ function projectCard(repo) {
       <h3><a href="${escapeHtml(repoUrl)}">${escapeHtml(name)} <span aria-hidden="true">↗</span></a></h3>
       <p>${escapeHtml(description || '저장소 설명이 없습니다.')}</p>
       <div class="project-meta">
-        <span>${escapeHtml(language || '언어 미지정')}</span>
+        <span>${escapeHtml(language || unknownLanguage)}</span>
         <span>별 ${escapeHtml(stars ?? 0)}개</span>
       </div>
     </article>`;
 }
 
+function populateLanguageFilters(repos) {
+  const languages = [...new Set(repos.map(({ language }) => language ?? ''))];
+  languages.sort((first, second) => {
+    return (first || unknownLanguage).localeCompare(second || unknownLanguage, 'ko');
+  });
+  const buttons = languages.map((language) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button secondary';
+    button.dataset.language = language;
+    button.textContent = language || unknownLanguage;
+    return button;
+  });
+  languageFilters.replaceChildren(allLanguages, ...buttons);
+}
+
 function renderProjects() {
-  const { status, repos } = state.projects;
+  const { status, repos, language } = state.projects;
+  const visibleRepos = language === null
+    ? repos
+    : repos.filter((repo) => (repo.language ?? '') === language);
   const messages = {
     loading: '프로젝트를 불러오는 중…',
     success: '',
@@ -145,11 +170,17 @@ function renderProjects() {
   projectMessage.textContent = messages[status];
   retryButton.hidden = status !== 'error';
   projectList.setAttribute('aria-busy', String(status === 'loading'));
-  projectList.innerHTML = repos.map(projectCard).join('');
+  filterBar.hidden = status !== 'success';
+  languageFilters.querySelectorAll('button').forEach((button) => {
+    const selected = (button.dataset.language ?? null) === language;
+    button.setAttribute('aria-pressed', String(selected));
+  });
+  projectCount.textContent = status === 'success' ? `${visibleRepos.length}개 표시` : '';
+  projectList.innerHTML = visibleRepos.map(projectCard).join('');
 }
 
 async function loadProjects() {
-  state.projects = { status: 'loading', repos: [] };
+  state.projects = { status: 'loading', repos: [], language: null };
   renderProjects();
 
   try {
@@ -161,13 +192,22 @@ async function loadProjects() {
     if (!Array.isArray(repos)) {
       throw new Error('저장소 목록 형식이 올바르지 않습니다.');
     }
-    state.projects = { status: repos.length ? 'success' : 'empty', repos };
+    state.projects = { status: repos.length ? 'success' : 'empty', repos, language: null };
   } catch {
-    state.projects = { status: 'error', repos: [] };
+    state.projects = { status: 'error', repos: [], language: null };
   }
 
+  populateLanguageFilters(state.projects.repos);
   renderProjects();
 }
+
+languageFilters.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (button && state.projects.status === 'success') {
+    state.projects.language = button.dataset.language ?? null;
+    renderProjects();
+  }
+});
 
 retryButton.addEventListener('click', () => {
   projectMessage.setAttribute('tabindex', '-1');

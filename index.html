@@ -87,8 +87,8 @@
     </section>
 
     <section class="section projects" id="projects" aria-labelledby="projects-title">
-      <div class="wrap" data-reveal>
-        <div class="section-heading">
+      <div class="wrap">
+        <div class="section-heading" data-reveal>
           <div>
             <p class="eyebrow">Projects</p>
             <h2 id="projects-title">GitHub 프로젝트</h2>
@@ -99,6 +99,12 @@
         <div class="project-status">
           <p id="project-message" role="status">프로젝트를 불러오는 중…</p>
           <button class="button secondary" id="retry-projects" type="button" hidden>다시 시도</button>
+        </div>
+        <div class="project-filters" hidden>
+          <div id="language-filters" role="group" aria-label="프로젝트 언어 필터">
+            <button class="button secondary" type="button" aria-pressed="true">전체</button>
+          </div>
+          <p id="project-count" role="status"></p>
         </div>
         <div id="project-list" class="project-grid" aria-busy="true"></div>
       </div>
