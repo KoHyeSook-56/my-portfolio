@@ -4,6 +4,7 @@
 
 - 저장소 — [KoHyeSook-56/my-portfolio](https://github.com/KoHyeSook-56/my-portfolio)
 - GitHub Pages — [고혜숙의 웹 개발 포트폴리오](https://kohyesook-56.github.io/my-portfolio/)
+- 운영 블로그 — [헤어케어노트](https://www.haircarenote.com/)
 
 ## 파일 구성과 역할
 
